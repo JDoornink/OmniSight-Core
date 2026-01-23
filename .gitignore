@@ -210,3 +210,7 @@ __marimo__/
 sample_data/
 Timeline-Checklist.md
 test_frames/
+
+.env.example
+
+.claude/

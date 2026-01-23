@@ -1,12 +1,16 @@
 import json
+import os
 import argparse
 from pathlib import Path
 from dataclasses import dataclass
 
+from dotenv import load_dotenv
 from PIL import Image
 from sentence_transformers import SentenceTransformer
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
+
+load_dotenv()
 
 
 COLLECTION_NAME = "omnisight_frames"
@@ -169,8 +173,14 @@ def main():
 
     args = parser.parse_args()
 
-    # Initialize engine (in-memory for local testing)
-    engine = VectorEngine()
+    ## Initialize engine (in-memory for local testing)
+    #engine = VectorEngine()
+
+    # Initialize engine with Qdrant Cloud credentials from environment
+    qdrant_url = os.getenv("QDRANT_URL", ":memory:")
+    qdrant_api_key = os.getenv("QDRANT_API_KEY")
+
+    engine = VectorEngine(qdrant_url=qdrant_url, qdrant_api_key=qdrant_api_key)
 
     if args.command == "index":
         engine.index_frames(args.frames_dir)

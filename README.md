@@ -58,7 +58,7 @@ Options:
 - `--fps` — Target frames per second (default: `1.0`)
 - `--quality` — JPEG quality 0-100 (default: `95`)
 
-### 4. Index and Search
+### 4. Index and Search while runnning locally
 Index extracted frames and perform semantic search:
 
 ```bash
@@ -78,5 +78,51 @@ Try different queries:
 - `"pedestrians crossing"`
 - `"blue truck"`
 
-Note: Currently uses in-memory Qdrant. Data resets between runs until Qdrant Cloud is integrated.
+Note: Currently uses in-memory Qdrant. Data resets between runs.
+
+---
+
+## ☁️ Using Qdrant Cloud
+
+For persistent storage across sessions, configure Qdrant Cloud.
+
+### 1. Configure Credentials
+
+```bash
+# Copy the example environment file
+cp .env.example .env
+
+# Edit .env and add your Qdrant Cloud credentials:
+# QDRANT_URL=https://your-cluster.us-east4-0.gcp.cloud.qdrant.io
+# QDRANT_API_KEY=your-api-key-here
+```
+
+Get your credentials from [cloud.qdrant.io](https://cloud.qdrant.io).
+
+### 2. Index Frames
+
+Index extracted frames to Qdrant Cloud:
+
+```bash
+python src/vector_engine.py index test_frames/
+```
+
+### 3. Semantic Search
+
+Perform semantic search queries from the terminal:
+
+```bash
+python src/vector_engine.py search "car on the road"
+python src/vector_engine.py search "truck"
+python src/vector_engine.py search "traffic at night"
+python src/vector_engine.py search "highway"
+```
+
+Get more results with the `-n` flag:
+
+```bash
+python src/vector_engine.py search "vehicle" -n 10
+```
+
+Your frames are persistently stored in Qdrant Cloud, so you can search across sessions without re-indexing.
 
