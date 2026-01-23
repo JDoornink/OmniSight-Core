@@ -1,0 +1,11 @@
+# Machine Learning Core
+torch>=2.0.0
+sentence-transformers>=2.2.0
+
+# Vector Database
+qdrant-client>=1.7.0
+
+# Data Processing (from your other scripts)
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
