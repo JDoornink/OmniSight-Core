@@ -126,3 +126,9 @@ python src/vector_engine.py search "vehicle" -n 10
 
 Your frames are persistently stored in Qdrant Cloud, so you can search across sessions without re-indexing.
 
+# Using FastAPI
+## To run: 
+```bash
+uvicorn src.api:app --reload
+```
+## Visit localhost:8000/docs to see Swagger page with endpoints
