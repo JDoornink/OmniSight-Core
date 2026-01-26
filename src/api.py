@@ -12,7 +12,7 @@ qdrant_url = os.getenv("QDRANT_URL", ":memory:")
 qdrant_api_key = os.getenv("QDRANT_API_KEY")
 
 app = FastAPI()
-vector_db = VectorEngine(qdrant_url=qdrant_url, qdrant_api_key=qdrant_api_key)
+vector_engine = VectorEngine(qdrant_url=qdrant_url, qdrant_api_key=qdrant_api_key)
 extractor = FrameExtractor(output_dir="temp_frames")
 
 # Request model
@@ -35,7 +35,7 @@ class SearchResponse(BaseModel):
 @app.get("/health")
 def health_check():
     try:
-        vector_db.client.get_collections()
+        vector_engine.client.get_collections()
         return {"status": "ok"}
     except Exception:
         raise HTTPException(status_code=503, detail="Qdrant unavailable")
@@ -43,7 +43,7 @@ def health_check():
 @app.post("/search")
 def search_videos(request: SearchRequest) -> SearchResponse:
     try:
-        results = vector_db.search(request.query, limit=request.top_k)
+        results = vector_engine.search(request.query, limit=request.top_k)
     except Exception as e:
         raise HTTPException(status_code=503, detail="Vector database unavailable")
     response_items = [
