@@ -1,0 +1,11 @@
+# terraform.tfvars.example
+# Copy this file to terraform.tfvars and fill in your values
+
+# Required: Your GCP project ID
+project_id = "your-gcp-project-id"
+
+# Optional: Override defaults as needed
+region       = "us-central1"
+environment  = "dev"
+cluster_name = "omnisight-cluster"
+registry_id  = "omnisight-registry"

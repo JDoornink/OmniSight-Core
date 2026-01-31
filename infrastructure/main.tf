@@ -1,22 +1,120 @@
 # main.tf
 
-provider "google" {
-  project = "your-gcp-project-id" # Replace with your actual Project ID
-  region  = "us-central1"
-}
+terraform {
+  required_version = ">= 1.0.0"
 
-resource "google_artifact_registry_repository" "omnisight_repo" {
-  location      = "us-central1"
-  repository_id = "omnisight-registry"
-  description   = "Docker repository for OmniSight AI components"
-  format        = "DOCKER"
-
-  # DevOps Best Practice: Prevents overwriting tags like 'latest'
-  docker_config {
-    immutable_tags = true
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 5.0"
+    }
   }
 }
 
-output "registry_url" {
-  value = "${google_artifact_registry_repository.omnisight_repo.location}-docker.pkg.dev/your-gcp-project-id/omnisight-registry"
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+# Enable required GCP APIs
+resource "google_project_service" "apis" {
+  for_each = toset([
+    "container.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "compute.googleapis.com",
+  ])
+
+  project            = var.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
+# ---------------------------------------------------------
+# Artifact Registry
+# ---------------------------------------------------------
+resource "google_artifact_registry_repository" "omnisight_repo" {
+  location      = var.region
+  repository_id = var.registry_id
+  description   = "Docker repository for OmniSight AI components"
+  format        = "DOCKER"
+
+  docker_config {
+    immutable_tags = true
+  }
+
+  labels = {
+    environment = var.environment
+    managed_by  = "terraform"
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# ---------------------------------------------------------
+# VPC Network
+# ---------------------------------------------------------
+resource "google_compute_network" "vpc" {
+  name                    = var.network_name
+  auto_create_subnetworks = false
+  project                 = var.project_id
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_compute_subnetwork" "subnet" {
+  name          = var.subnet_name
+  ip_cidr_range = var.subnet_cidr
+  region        = var.region
+  network       = google_compute_network.vpc.id
+  project       = var.project_id
+
+  secondary_ip_range {
+    range_name    = "pods"
+    ip_cidr_range = var.pods_cidr
+  }
+
+  secondary_ip_range {
+    range_name    = "services"
+    ip_cidr_range = var.services_cidr
+  }
+
+  private_ip_google_access = true
+}
+
+# ---------------------------------------------------------
+# GKE Autopilot Cluster
+# ---------------------------------------------------------
+resource "google_container_cluster" "autopilot" {
+  name     = var.cluster_name
+  location = var.region
+  project  = var.project_id
+
+  # Enable Autopilot mode
+  enable_autopilot = true
+
+  network    = google_compute_network.vpc.name
+  subnetwork = google_compute_subnetwork.subnet.name
+
+  ip_allocation_policy {
+    cluster_secondary_range_name  = "pods"
+    services_secondary_range_name = "services"
+  }
+
+  # Release channel for automatic upgrades
+  release_channel {
+    channel = "REGULAR"
+  }
+
+  # Vertical Pod Autoscaling (enabled by default in Autopilot)
+  vertical_pod_autoscaling {
+    enabled = true
+  }
+
+  # Deletion protection - set to false for dev environments
+  deletion_protection = var.environment == "prod" ? true : false
+
+  depends_on = [
+    google_project_service.apis,
+    google_compute_subnetwork.subnet
+  ]
 }
