@@ -1,9 +1,7 @@
 import json
 import pytest
-import numpy as np
 from pathlib import Path
 from PIL import Image
-from unittest.mock import patch, MagicMock
 
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))

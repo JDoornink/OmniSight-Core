@@ -1,0 +1,17 @@
+import pytest
+from fastapi.testclient import TestClient
+from unittest.mock import patch
+
+from src.api import app
+
+
+@pytest.fixture
+def client():
+    """FastAPI test client for making HTTP requests."""
+    return TestClient(app)
+
+@pytest.fixture
+def mock_vector_engine():
+    """Mock the vector engine to avoid needing Qdrant connection."""
+    with patch("src.api.vector_engine") as mock_engine:
+        yield mock_engine

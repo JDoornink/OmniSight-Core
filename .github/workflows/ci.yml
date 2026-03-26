@@ -1,0 +1,122 @@
+name: CI/CD Pipeline
+
+# WHEN DOES THIS RUN?
+# Every time code is pushed to main, or a pull request targets main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# SHARED VARIABLES
+# These are available to every job in this file.
+env:
+  REGION: us-central1
+  REGISTRY: us-central1-docker.pkg.dev
+  REPOSITORY: omnisight-registry
+  IMAGE: omnisight-api
+
+jobs:
+
+  # -------------------------------------------------------
+  # JOB 1: LINT
+  # Checks code quality. Fails fast if code has style errors.
+  # -------------------------------------------------------
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest   # GitHub spins up a fresh Ubuntu VM for this job
+
+    steps:
+      # Step 1: Download your repo code onto the VM
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Install Python on the VM
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # Step 3: Install ruff (fast Python linter)
+      - name: Install ruff
+        run: pip install ruff
+
+      # Step 4: Run ruff against your src/ and tests/ folders
+      # If any errors are found, this step fails and the pipeline stops
+      - name: Run ruff
+        run: ruff check src/ tests/
+
+  # -------------------------------------------------------
+  # JOB 2: TEST
+  # Runs your pytest suite. Only starts if lint passes.
+  # -------------------------------------------------------
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    needs: lint   # <-- This job waits for lint to succeed before starting
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      # Install all project dependencies (torch, fastapi, qdrant-client, etc.)
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Run pytest and generate a coverage report
+      # --cov=src tells pytest to measure coverage of your src/ folder
+      - name: Run tests
+        run: pytest tests/ -v --cov=src
+
+  # -------------------------------------------------------
+  # JOB 3: BUILD AND PUSH
+  # Builds the Docker image and pushes it to Artifact Registry.
+  # Only runs on pushes to main (not on pull requests).
+  # -------------------------------------------------------
+  build-and-push:
+    name: Build and Push Docker Image
+    runs-on: ubuntu-latest
+    needs: test   # <-- Only runs if tests pass
+    # This condition prevents the image being pushed on PRs (only real merges to main)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Authenticate to GCP using the service account JSON you stored in GitHub Secrets.
+      # ${{ secrets.GCP_SA_KEY }} reads the secret — GitHub decrypts it at runtime.
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # Configure Docker so it knows to use GCP credentials when pushing
+      # to the Artifact Registry domain (us-central1-docker.pkg.dev)
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGISTRY }} --quiet
+
+      # Build the Docker image.
+      # -t tags the image with a full Artifact Registry path + the git commit SHA.
+      # Using the commit SHA means every build is uniquely identifiable.
+      # github.sha is a built-in GitHub variable (the commit hash that triggered this run).
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f src/Dockerfile \
+            -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }} \
+            -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:latest \
+            .
+
+      # Push both tags to Artifact Registry:
+      # - :latest  → always points to the most recent build
+      # - :<sha>   → pinned to this exact commit (useful for rollbacks)
+      - name: Push Docker image
+        run: |
+          docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:latest

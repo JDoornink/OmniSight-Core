@@ -54,7 +54,7 @@ class TestFrameMetadata:
 class TestFrameExtractor:
     def test_init_creates_output_directory(self, temp_output_dir):
         """Test that FrameExtractor creates output directory on init."""
-        extractor = FrameExtractor(output_dir=str(temp_output_dir))
+        FrameExtractor(output_dir=str(temp_output_dir))
         assert temp_output_dir.exists()
 
     def test_extract_frames_file_not_found(self, temp_output_dir):
