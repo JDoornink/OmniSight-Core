@@ -2,7 +2,6 @@ import pytest
 from fastapi.testclient import TestClient
 from  unittest.mock import patch, MagicMock
 
-from src.api import app
 
 class TestHealthEndpoint:
     """Integration tests for GET /health endpoint."""

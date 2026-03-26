@@ -3,7 +3,7 @@ from pydantic import BaseModel
 import os
 from dotenv import load_dotenv
 
-from src.vector_engine import VectorEngine, SearchResult
+from src.vector_engine import VectorEngine
 from src.frame_extractor import FrameExtractor
 
 load_dotenv()
@@ -44,7 +44,7 @@ def health_check():
 def search_videos(request: SearchRequest) -> SearchResponse:
     try:
         results = vector_engine.search(request.query, limit=request.top_k)
-    except Exception as e:
+    except Exception:
         raise HTTPException(status_code=503, detail="Vector database unavailable")
     response_items = [
         SearchResultItem(
