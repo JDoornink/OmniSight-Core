@@ -16,6 +16,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-download the CLIP model so it's baked into the image.
+# This avoids a runtime download and prevents ephemeral storage eviction on GKE.
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('clip-ViT-B-32')"
+
 # Copy your source code
 COPY src/ ./src/
 

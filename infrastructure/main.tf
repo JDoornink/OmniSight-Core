@@ -118,3 +118,12 @@ resource "google_container_cluster" "autopilot" {
     google_compute_subnetwork.subnet
   ]
 }
+
+# ---------------------------------------------------------
+# IAM — GitHub Actions service account
+# ---------------------------------------------------------
+resource "google_project_iam_member" "github_actions_container_developer" {
+  project = var.project_id
+  role    = "roles/container.developer"
+  member  = "serviceAccount:github-actions-sa@${var.project_id}.iam.gserviceaccount.com"
+}
