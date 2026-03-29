@@ -12,10 +12,15 @@ WORKDIR /app
 
 # Copy requirements and install
 COPY requirements.txt .
+# Install CPU-only PyTorch first to avoid pulling in CUDA (~2GB of GPU libraries we don't need)
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy your source code
 COPY src/ ./src/
 
-# Set the default command (can be overridden later)
-CMD ["python", "src/frame_extractor.py"]
+# Expose the port uvicorn will listen on
+EXPOSE 8080
+
+# Start the FastAPI app
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8080"]
