@@ -142,8 +142,9 @@ jobs:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       # Install gke-gcloud-auth-plugin so kubectl can authenticate to GKE
+      # Note: gcloud component manager is disabled on GitHub-hosted runners, so we use apt-get
       - name: Install GKE auth plugin
-        run: gcloud components install gke-gcloud-auth-plugin --quiet
+        run: sudo apt-get install -y google-cloud-cli-gke-gcloud-auth-plugin
 
       # Point kubectl at the GKE cluster
       - name: Get GKE credentials
