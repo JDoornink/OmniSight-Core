@@ -165,11 +165,10 @@ jobs:
       # the node has a cached copy of :latest from a previous deploy.
       - name: Deploy to GKE
         run: |
+          kubectl apply -f k8s/
           kubectl set image deployment/omnisight-api \
             omnisight-api=${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }}
           kubectl set image deployment/omnisight-ui \
-            omnisight-ui=${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:${{ github.sha }} \
-            || true  # ignore error if deployment doesn't exist yet (first deploy)
-          kubectl apply -f k8s/
+            omnisight-ui=${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:${{ github.sha }}
           kubectl rollout status deployment/omnisight-api --timeout=5m
           kubectl rollout status deployment/omnisight-ui --timeout=5m
