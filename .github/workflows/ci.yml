@@ -4,7 +4,7 @@ name: CI/CD Pipeline
 # Every time code is pushed to main, or a pull request targets main.
 on:
   push:
-    branches: [main]
+    branches: [main, containerization_and_deploy-with-streamlit]
   pull_request:
     branches: [main]
 
