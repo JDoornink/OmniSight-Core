@@ -15,6 +15,7 @@ env:
   REGISTRY: us-central1-docker.pkg.dev
   REPOSITORY: omnisight-registry
   IMAGE: omnisight-api
+  UI_IMAGE: omnisight-ui
 
 jobs:
 
@@ -105,21 +106,26 @@ jobs:
       # -t tags the image with a full Artifact Registry path + the git commit SHA.
       # Using the commit SHA means every build is uniquely identifiable.
       # github.sha is a built-in GitHub variable (the commit hash that triggered this run).
-      - name: Build Docker image
+      - name: Build Docker images
         run: |
           docker build \
             -f src/Dockerfile \
             -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }} \
             -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:latest \
             .
+          docker build \
+            -f ui/Dockerfile \
+            -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:${{ github.sha }} \
+            -t ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:latest \
+            .
 
-      # Push both tags to Artifact Registry:
-      # - :latest  → always points to the most recent build
-      # - :<sha>   → pinned to this exact commit (useful for rollbacks)
-      - name: Push Docker image
+      # Push both images with SHA + latest tags
+      - name: Push Docker images
         run: |
           docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }}
           docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:latest
+          docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:${{ github.sha }}
+          docker push ${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:latest
 
   # -------------------------------------------------------
   # JOB 4: DEPLOY TO GKE
@@ -161,5 +167,9 @@ jobs:
         run: |
           kubectl set image deployment/omnisight-api \
             omnisight-api=${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.IMAGE }}:${{ github.sha }}
+          kubectl set image deployment/omnisight-ui \
+            omnisight-ui=${{ env.REGISTRY }}/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.UI_IMAGE }}:${{ github.sha }} \
+            || true  # ignore error if deployment doesn't exist yet (first deploy)
           kubectl apply -f k8s/
           kubectl rollout status deployment/omnisight-api --timeout=5m
+          kubectl rollout status deployment/omnisight-ui --timeout=5m

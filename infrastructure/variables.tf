@@ -60,3 +60,16 @@ variable "services_cidr" {
   type        = string
   default     = "10.2.0.0/20"
 }
+
+# Qdrant Cloud credentials — set in terraform.tfvars (gitignored, never committed)
+variable "qdrant_url" {
+  description = "Qdrant Cloud cluster URL"
+  type        = string
+  sensitive   = true
+}
+
+variable "qdrant_api_key" {
+  description = "Qdrant Cloud API key"
+  type        = string
+  sensitive   = true
+}
