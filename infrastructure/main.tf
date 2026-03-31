@@ -8,12 +8,26 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 5.0"
     }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.0"
+    }
   }
 }
 
 provider "google" {
   project = var.project_id
   region  = var.region
+}
+
+# Read GCP access token from the authenticated gcloud session
+data "google_client_config" "default" {}
+
+# Kubernetes provider — connects to the GKE cluster using GCP credentials
+provider "kubernetes" {
+  host                   = "https://${google_container_cluster.autopilot.endpoint}"
+  token                  = data.google_client_config.default.access_token
+  cluster_ca_certificate = base64decode(google_container_cluster.autopilot.master_auth[0].cluster_ca_certificate)
 }
 
 # Enable required GCP APIs
@@ -126,4 +140,21 @@ resource "google_project_iam_member" "github_actions_container_developer" {
   project = var.project_id
   role    = "roles/container.developer"
   member  = "serviceAccount:github-actions-sa@${var.project_id}.iam.gserviceaccount.com"
+}
+
+# ---------------------------------------------------------
+# Kubernetes Secret — Qdrant credentials
+# Values come from terraform.tfvars (gitignored)
+# ---------------------------------------------------------
+resource "kubernetes_secret" "qdrant_credentials" {
+  metadata {
+    name = "qdrant-credentials"
+  }
+
+  data = {
+    QDRANT_URL     = var.qdrant_url
+    QDRANT_API_KEY = var.qdrant_api_key
+  }
+
+  depends_on = [google_container_cluster.autopilot]
 }

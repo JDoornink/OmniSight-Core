@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omnisight-ui
+  labels:
+    app: omnisight-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: omnisight-ui
+  template:
+    metadata:
+      labels:
+        app: omnisight-ui
+    spec:
+      containers:
+        - name: omnisight-ui
+          image: us-central1-docker.pkg.dev/omnisight-core/omnisight-registry/omnisight-ui:latest
+          ports:
+            - containerPort: 8501
+          env:
+            # Point at the internal API service — no external IP needed
+            - name: OMNISIGHT_API_URL
+              value: "http://omnisight-api"
+          readinessProbe:
+            httpGet:
+              path: /_stcore/health
+              port: 8501
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "250m"
+              memory: "512Mi"
