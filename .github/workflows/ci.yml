@@ -4,7 +4,7 @@ name: CI/CD Pipeline
 # Every time code is pushed to main, or a pull request targets main.
 on:
   push:
-    branches: [main, containerization_and_deploy-with-streamlit]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: test   # <-- Only runs if tests pass
     # This condition prevents the image being pushed on PRs (only real merges to main)
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/containerization_and_deploy-with-streamlit')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout code
