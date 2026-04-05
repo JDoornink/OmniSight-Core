@@ -20,8 +20,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # This avoids a runtime download and prevents ephemeral storage eviction on GKE.
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('clip-ViT-B-32')"
 
-# Copy your source code
+# Copy source code and baseline data
 COPY src/ ./src/
+COPY data/ ./data/
 
 # Expose the port uvicorn will listen on
 EXPOSE 8080

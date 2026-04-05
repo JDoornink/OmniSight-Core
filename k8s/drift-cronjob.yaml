@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drift-detector
+spec:
+  schedule: "0 * * * *"  # every hour
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: drift-detector
+              image: us-central1-docker.pkg.dev/omnisight-core/omnisight-registry/omnisight-api:latest
+              command: ["python", "src/drift_detector.py"]
+              env:
+                - name: PROMETHEUS_URL
+                  value: "http://prometheus:9090"
+                - name: BASELINE_PATH
+                  value: "data/baseline_scores.csv"
+                - name: MIN_SAMPLES
+                  value: "10"
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "250m"
+                  memory: "512Mi"
