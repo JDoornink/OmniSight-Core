@@ -163,6 +163,16 @@ jobs:
       # Update the deployment to use the exact SHA-tagged image, then apply all manifests.
       # Using the SHA tag (not :latest) ensures GKE always pulls the new image even if
       # the node has a cached copy of :latest from a previous deploy.
+      - name: Sync Kubernetes secrets
+        run: |
+          kubectl create secret generic github-token \
+            --from-literal=token=${{ secrets.OMNISIGHT_AGENT_GH_PAT }} \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl create secret generic qdrant-credentials \
+            --from-literal=url=${{ secrets.QDRANT_URL }} \
+            --from-literal=api-key=${{ secrets.QDRANT_API_KEY }} \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Deploy to GKE
         run: |
           kubectl apply -f k8s/

@@ -9,6 +9,7 @@ Kubernetes CronJob registers a failure and surfaces it in kubectl logs.
 
 import os
 import sys
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
@@ -19,6 +20,8 @@ from evidently.report import Report
 PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 BASELINE_PATH = os.getenv("BASELINE_PATH", "data/baseline_scores.csv")
 MIN_SAMPLES = int(os.getenv("MIN_SAMPLES", "10"))
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+GITHUB_REPO = os.getenv("GITHUB_REPO")  # e.g. "JDoornink/OmniSight-Core"
 
 
 def fetch_scores_from_prometheus() -> list[float]:
@@ -85,6 +88,34 @@ def run_drift_report(current_scores: list[float], baseline_path: str) -> bool:
     return drift_detected
 
 
+def trigger_retraining(mean_score: float, sample_count: int) -> None:
+    """Fire a repository_dispatch event to kick off the retrain workflow."""
+    if not GITHUB_TOKEN or not GITHUB_REPO:
+        print("GITHUB_TOKEN or GITHUB_REPO not set — skipping retraining trigger.")
+        return
+
+    response = requests.post(
+        f"https://api.github.com/repos/{GITHUB_REPO}/dispatches",
+        headers={
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json",
+        },
+        json={
+            "event_type": "retrain",
+            "client_payload": {
+                "mean_score": round(mean_score, 4),
+                "sample_count": sample_count,
+                "triggered_at": datetime.now(timezone.utc).isoformat(),
+            },
+        },
+        timeout=10,
+    )
+    if response.status_code == 204:
+        print("Retraining workflow triggered successfully.")
+    else:
+        print(f"Failed to trigger retraining: {response.status_code} {response.text}")
+
+
 def main() -> None:
     print(f"Querying Prometheus at {PROMETHEUS_URL} ...")
     scores = fetch_scores_from_prometheus()
@@ -98,6 +129,7 @@ def main() -> None:
 
     if drift_detected:
         print("DRIFT DETECTED — search score distribution has shifted from baseline.")
+        trigger_retraining(mean_score=float(np.mean(scores)), sample_count=len(scores))
         sys.exit(1)
 
     print("No drift detected.")
