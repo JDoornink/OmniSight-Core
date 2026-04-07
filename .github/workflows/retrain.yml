@@ -1,0 +1,43 @@
+name: Retrain
+
+on:
+  # Triggered automatically by drift_detector.py via GitHub API
+  repository_dispatch:
+    types: [retrain]
+
+  # Manual trigger for testing
+  workflow_dispatch:
+
+jobs:
+  retrain:
+    name: Reindex Frames
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir -r requirements.txt
+
+      - name: Log trigger context
+        run: |
+          echo "Retraining triggered by: ${{ github.event_name }}"
+          echo "Mean score at trigger: ${{ github.event.client_payload.mean_score }}"
+          echo "Sample count: ${{ github.event.client_payload.sample_count }}"
+          echo "Triggered at: ${{ github.event.client_payload.triggered_at }}"
+
+      - name: Reindex frames
+        env:
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+        run: |
+          echo "Reindexing frames from data directory..."
+          python src/vector_engine.py index data/

@@ -20,6 +20,13 @@ spec:
                   value: "data/baseline_scores.csv"
                 - name: MIN_SAMPLES
                   value: "10"
+                - name: GITHUB_REPO
+                  value: "JDoornink/OmniSight-Core"
+                - name: GITHUB_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: github-token
+                      key: token
               resources:
                 requests:
                   cpu: "100m"
