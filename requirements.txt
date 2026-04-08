@@ -29,3 +29,7 @@ prometheus-client>=0.19.0
 requests>=2.31.0
 pandas>=2.0.0
 evidently>=0.4.0
+
+# Self-healing agent
+langchain>=0.3.0
+langchain-google-genai>=2.0.0

@@ -27,6 +27,11 @@ spec:
                     secretKeyRef:
                       name: github-token
                       key: token
+                - name: GOOGLE_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: gemini-credentials
+                      key: api-key
               resources:
                 requests:
                   cpu: "100m"
