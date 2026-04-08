@@ -129,7 +129,19 @@ def main() -> None:
 
     if drift_detected:
         print("DRIFT DETECTED — search score distribution has shifted from baseline.")
-        trigger_retraining(mean_score=float(np.mean(scores)), sample_count=len(scores))
+        mean_score = float(np.mean(scores))
+        sample_count = len(scores)
+
+        # Route through LLM healing agent if available, else direct retrain
+        try:
+            from src.healing_agent import analyze_drift
+            print("Handing off to self-healing agent...")
+            analysis = analyze_drift(mean_score, sample_count)
+            print(f"Agent analysis:\n{analysis}")
+        except Exception as e:
+            print(f"Healing agent unavailable ({e}), triggering retraining directly.")
+            trigger_retraining(mean_score=mean_score, sample_count=sample_count)
+
         sys.exit(1)
 
     print("No drift detected.")

@@ -73,3 +73,17 @@ variable "qdrant_api_key" {
   type        = string
   sensitive   = true
 }
+
+# Gemini API key — set in terraform.tfvars (gitignored, never committed)
+variable "gemini_api_key" {
+  description = "Google Gemini API key for the self-healing agent"
+  type        = string
+  sensitive   = true
+}
+
+# GitHub token — set in terraform.tfvars (gitignored, never committed)
+variable "github_token" {
+  description = "GitHub PAT for triggering retraining workflows"
+  type        = string
+  sensitive   = true
+}

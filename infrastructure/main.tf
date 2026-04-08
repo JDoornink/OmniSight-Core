@@ -158,3 +158,33 @@ resource "kubernetes_secret" "qdrant_credentials" {
 
   depends_on = [google_container_cluster.autopilot]
 }
+
+# ---------------------------------------------------------
+# Kubernetes Secret — Gemini API key for self-healing agent
+# ---------------------------------------------------------
+resource "kubernetes_secret" "gemini_credentials" {
+  metadata {
+    name = "gemini-credentials"
+  }
+
+  data = {
+    api-key = var.gemini_api_key
+  }
+
+  depends_on = [google_container_cluster.autopilot]
+}
+
+# ---------------------------------------------------------
+# Kubernetes Secret — GitHub token for retraining dispatch
+# ---------------------------------------------------------
+resource "kubernetes_secret" "github_token" {
+  metadata {
+    name = "github-token"
+  }
+
+  data = {
+    token = var.github_token
+  }
+
+  depends_on = [google_container_cluster.autopilot]
+}
