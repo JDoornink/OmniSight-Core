@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 import requests
-from evidently.metric_preset import DataDriftPreset
-from evidently.report import Report
+from evidently import Report
+from evidently.presets import DataDriftPreset
 
 PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 BASELINE_PATH = os.getenv("BASELINE_PATH", "data/baseline_scores.csv")
@@ -77,12 +77,23 @@ def run_drift_report(current_scores: list[float], baseline_path: str) -> bool:
     current = pd.DataFrame({"score": current_scores})
 
     report = Report(metrics=[DataDriftPreset()])
-    report.run(reference_data=baseline, current_data=current)
+    snapshot = report.run(reference_data=baseline, current_data=current)
 
-    result = report.as_dict()
-    drift_detected: bool = result["metrics"][0]["result"]["dataset_drift"]
+    # Evidently 0.7+ returns a Snapshot; extract drift result from widget counters
+    drift_detected = False
+    share = 0.0
+    for widget in snapshot._snapshot_item[0].widgets:
+        params = getattr(widget, "params", {})
+        for counter in params.get("counters", []):
+            label = counter.get("label", "")
+            if "Dataset Drift is detected." in label:
+                drift_detected = True
+            if counter.get("label") == "Share of Drifted Columns":
+                try:
+                    share = float(counter.get("value", 0))
+                except ValueError:
+                    pass
 
-    share = result["metrics"][0]["result"]["share_of_drifted_columns"]
     print(f"Drift detected: {drift_detected} (drifted columns share: {share:.2f})")
     print(f"Current samples: {len(current_scores)}, mean score: {np.mean(current_scores):.4f}")
     return drift_detected
